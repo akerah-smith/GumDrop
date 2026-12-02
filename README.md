@@ -1,1 +1,1 @@
-# NFC-Tag-Dispenser-Demo
+# GumDrop - NFC-Tag-Dispenser-Demo
