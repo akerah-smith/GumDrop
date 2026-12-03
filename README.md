@@ -115,3 +115,7 @@ Your AWS user doesn't have access to that model in `AWS_REGION`. Check the regio
 **`git status` shows a `.env` file**
 It shouldn't. `.env` files are listed in `.gitignore`. If one shows up, don't commit it;
 tell the team so we can fix `.gitignore`.
+
+---
+
+*Confidential — Internal Use Only — Accenture Maker's Lab, 1MW*
