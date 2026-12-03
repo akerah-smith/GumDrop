@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+
+# Environment files: private settings, never commit.
+# .env.example is the committed template.
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?

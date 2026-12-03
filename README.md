@@ -1,85 +1,117 @@
 # GumDrop
 
-An interactive AI-powered creation experience from the Accenture 1MW Maker's Lab. Visitors choose a digital project, answer a few questions from Claude, and watch their creation come together on screen. After previewing the finished project, they receive an NFC tag programmed inside the dispenser with a link to their creation. Tapping the tag on a compatible phone opens the published project.
+GumDrop is an interactive demo that runs on a monitor at our booth. Visitors answer a
+few questions, Claude (through AWS Bedrock) builds them a small project, and GumDrop
+writes a link to that project onto an NFC tag they can take with them.
 
-| Component | Purpose |
-| --- | --- |
-| Visitor interface | Category selection, AI questions, build progress, timer, and preview |
-| Backend | Claude on AWS Bedrock, project generation, validation, and publishing |
-| Project hosting | Unique public web links for completed projects |
-| NFC dispenser | Internal NFC writer and mechanism to program and release tags |
+The repo has two halves:
 
-> **Project structure:** Folder paths and repository layout are TBD until implementation is finalized.
+| Folder      | What it is                                                                 |
+| ----------- | -------------------------------------------------------------------------- |
+| `frontend/` | What visitors see and tap: Vite + React + TypeScript                       |
+| `backend/`  | Server code: talks to Claude via Bedrock, publishes projects, runs the NFC device. Node.js + Express + TypeScript |
+| `docs/`     | Architecture notes and decisions ([docs/architecture.md](docs/architecture.md)) |
 
-## GumDrop app
+## Prerequisites
 
-The visitor-facing app runs on a monitor and guides visitors through a timed build. Supported single-page projects include websites, games, apps, digital cards or invitations, interactive stories, art or animations, and scripted chatbot characters.
+1. **Node.js 22 or newer.** Check with `node -v`.
+   If you use [nvm](https://github.com/nvm-sh/nvm), run `nvm use` in the repo root (it reads `.nvmrc`).
+2. **AWS CLI v2.** Check with `aws --version`.
+   Install: <https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html>
+3. **AWS access to Bedrock.** Ask the team lead for access to our AWS account, then sign in:
 
-### Run it
+   ```sh
+   aws login
+   ```
 
-**TBD:** Add the actual repository path, install command, start command, and local URL once the application is set up.
+   This stores a temporary session on your machine. The backend picks it up automatically.
+   **Never put AWS keys in `.env` or in code.**
 
-### Environment
+## Install and run
 
-GumDrop uses **Claude through AWS Bedrock**, following the AI service approach described in the project brief. A separate Claude API key is not needed. The backend will securely handle AWS access and AI requests.
+```sh
+# 1. Get the code
+git clone https://github.com/akerah-smith/NFC-Tag-Dispenser-Demo.git
+cd NFC-Tag-Dispenser-Demo
 
-**TBD:** Document the confirmed environment variable names, required services, and configuration steps. Do not commit credentials or expose them in browser code or published projects.
+# 2. Backend (terminal 1)
+cd backend
+npm install
+cp .env.example .env
+npm run dev
+# → GumDrop backend listening on http://localhost:3001
 
-### Visitor flow
+# 3. Frontend (terminal 2, from the repo root)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+# → Local: http://localhost:5173/
+```
 
-1. **Pick a project:** Select a category; the build timer starts.
-2. **Answer questions:** Claude asks three or four short questions about the project's subject, audience, style, and optional feature.
-3. **Watch it build:** Progress messages reflect the visitor's choices as the project is generated.
-4. **See the finish time:** The timer stops when the build is complete.
-5. **Preview:** Interact with the creation on the monitor.
-6. **Get the tag:** GumDrop publishes the project, writes its URL to an NFC tag inside the dispenser, verifies the write, and releases the tag.
-7. **Tap to open:** The visitor taps the tag with a compatible phone to open the project.
+### Check that it works
 
-### AI and project publishing
+- Open <http://localhost:5173>. You should see **"Connected to backend"** in green.
+- Open <http://localhost:3001/api/health>. You should see `{"ok":true}`.
 
-Claude uses the visitor's answers to generate a functional, personalized single-page experience. Each completed project is published to a unique URL so it can be accessed outside the demo. The hosting, storage, and publishing implementation are **TBD**.
+## Environment settings
 
-For **chatbot characters**, Claude generates a personality, likely questions and answers, and fallback lines during the build. These are embedded in the published page; the initial version does not call Claude from a visitor's phone. A live backend-powered chatbot is a possible later enhancement.
+Each half has a `.env.example` (committed, placeholders only). Copy it to `.env`
+(ignored by git) and change values there.
 
-### NFC dispenser
+### `backend/.env`
 
-The **NFC writer is inside the dispenser**. The project itself does not live on the tag; the tag stores the published project's URL.
+| Setting        | Default                      | What it does                                                  |
+| -------------- | ---------------------------- | ------------------------------------------------------------- |
+| `PORT`         | `3001`                       | Port the backend listens on. Must match `BACKEND_URL` below.  |
+| `AWS_REGION`   | `us-east-1`                  | AWS region where Bedrock is enabled for our account.          |
+| `CLAUDE_MODEL` | `anthropic.claude-opus-5-5`  | Which Claude model to call on Bedrock.                         |
 
-1. Publish the finished project and obtain its unique URL.
-2. Send the URL to the dispenser controller.
-3. Write the URL onto the tag using the internal NFC writer.
-4. Verify the written URL before release.
-5. Dispense the programmed tag for the visitor to tap.
+### `frontend/.env`
 
-**Hardware TBD:** Confirm the NFC writer module (such as PN532), compatible tags, controller interface, and dispenser mechanism. Failed writes must not be presented as successfully programmed tags.
+These are read by the Vite dev server only. They're never sent to the browser.
 
-### Display
+| Setting         | Default                 | What it does                                          |
+| --------------- | ----------------------- | ----------------------------------------------------- |
+| `BACKEND_URL`   | `http://localhost:3001` | Where Vite forwards `/api/*` requests during development. |
+| `FRONTEND_PORT` | `5173`                  | Port the frontend dev server listens on.              |
 
-A touch-friendly browser interface on the demo monitor. Visitors select a category, answer questions, follow build progress, view their finish time, and preview the project before receiving the tag.
+## Useful commands
 
-## Pre-demo checklist
+| Where       | Command             | What it does                              |
+| ----------- | ------------------- | ----------------------------------------- |
+| `backend/`  | `npm run dev`       | Start the server; restarts when you save. |
+| `backend/`  | `npm run typecheck` | Check types without running.              |
+| `backend/`  | `npm run build`     | Compile to `dist/`.                       |
+| `backend/`  | `npm start`         | Run the compiled build.                   |
+| `frontend/` | `npm run dev`       | Start the dev server with hot reload.     |
+| `frontend/` | `npm run build`     | Type-check and build to `dist/`.          |
+| `frontend/` | `npm run lint`      | Lint with oxlint.                         |
 
-1. **Verify the interface:** The welcome screen, project categories, and question flow work on the monitor.
-2. **Verify AI generation:** Claude on AWS Bedrock produces projects that reflect visitor answers.
-3. **Verify the timer and preview:** Completion time displays and the generated project is interactive.
-4. **Verify publishing:** Each completed project has a working, unique URL accessible on a phone.
-5. **Verify NFC programming:** The internal writer writes and verifies the correct URL before dispensing.
-6. **Verify dispensing and tapping:** The dispenser releases one programmed tag and a compatible phone opens the correct project.
+## Common setup problems
 
-## Known risks / gotchas
+**The frontend says "Cannot reach backend."**
+The backend isn't running, or it's on a different port. Start it with `cd backend && npm run dev`,
+and make sure `PORT` in `backend/.env` matches `BACKEND_URL` in `frontend/.env`.
+Restart the frontend after you change its `.env`.
 
-- **Generation time and reliability:** AI builds may take longer than expected or fail; show clear progress and recovery messages.
-- **Generated content safety:** Validate and isolate generated pages before previewing or publishing them.
-- **Hosting availability:** NFC tags store URLs, not projects; published pages must remain accessible.
-- **NFC hardware:** Writing, verification, and dispensing must be coordinated so visitors do not receive incorrectly programmed tags.
-- **Mobile compatibility:** Test published projects and NFC links on compatible phones.
-- **Credential exposure:** Keep AWS access server-side; never embed secrets in public project code.
+**`Error: listen EADDRINUSE: address already in use :::3001` (or `:5173`)**
+Something else is using that port. Find it with `lsof -i :3001` and stop it,
+or change the port in `.env` (update both files if it's the backend port).
 
-## Future enhancements
+**`npm install` fails, or you see syntax errors when starting**
+Your Node.js is probably too old. Run `node -v`; it needs to be 22 or newer.
 
-- **Fastest Builder Today:** A leaderboard for the quickest completed builds.
-- **Live chatbot mode:** A secure backend that calls Claude for ongoing conversations.
+**`npm warn install-scripts ... esbuild`**
+Safe to ignore. Everything works without that script.
 
----
+**AWS errors such as `Could not load credentials` or `ExpiredToken`**
+Your AWS session is missing or expired. Run `aws login` again.
+(Nothing calls Bedrock yet, so you'll only see this once Claude features land.)
 
-*Confidential — Internal Use Only — Accenture Maker's Lab, 1MW*
+**AWS `AccessDeniedException` mentioning a model**
+Your AWS user doesn't have access to that model in `AWS_REGION`. Check the region, or ask the team lead.
+
+**`git status` shows a `.env` file**
+It shouldn't. `.env` files are listed in `.gitignore`. If one shows up, don't commit it;
+tell the team so we can fix `.gitignore`.
