@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import BuildTimer from './components/BuildTimer'
+import { useTimer } from './state/TimerContext'
 
 // "checking" while the request is in flight, then "connected" or "disconnected".
 type BackendStatus = 'checking' | 'connected' | 'disconnected'
 
 function App() {
   const [status, setStatus] = useState<BackendStatus>('checking')
-
+  const { startTimer, stopTimer, resetTimer } = useTimer()
+  
   useEffect(() => {
     // AbortController cancels the request if the component unmounts first.
     const controller = new AbortController()
@@ -27,6 +30,11 @@ function App() {
   return (
     <main>
       <h1>GumDrop</h1>
+      <BuildTimer />
+      {/* TEMPORARY test buttons until the category (#2) and generation (#9) screens exist */}
+      <button onClick={startTimer}>Pick category (test)</button>
+      <button onClick={stopTimer}>Generation done (test)</button>
+      <button onClick={resetTimer}>New visitor (test)</button>
       <p className={`status status-${status}`}>
         {status === 'checking' && 'Checking backend…'}
         {status === 'connected' && 'Connected to backend'}
