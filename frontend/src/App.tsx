@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import BuildTimer from './components/BuildTimer'
 import { useTimer } from './state/TimerContext'
+import Complete from './screens/Complete'
 
 // "checking" while the request is in flight, then "connected" or "disconnected".
 type BackendStatus = 'checking' | 'connected' | 'disconnected'
 
 function App() {
   const [status, setStatus] = useState<BackendStatus>('checking')
-  const { startTimer, stopTimer, resetTimer } = useTimer()
+  const { startTimer, stopTimer, resetTimer, finishedAt } = useTimer()
   
   useEffect(() => {
     // AbortController cancels the request if the component unmounts first.
@@ -26,7 +27,21 @@ function App() {
 
     return () => controller.abort()
   }, [])
-
+  // TEMPORARY: once generation is "done", show the completion screen.
+  // Later this becomes: if (screen === 'complete')
+  if (finishedAt !== null) {
+    return (
+      <>
+        <BuildTimer />
+        <Complete
+          category="Game"
+          projectName="Space Dodger"
+          onPreview={() => alert('Preview comes in #5')}
+          onGetTag={resetTimer}
+        />
+      </>
+    )
+  }
   return (
     <main>
       <h1>GumDrop</h1>
